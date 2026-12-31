@@ -1,0 +1,1 @@
+{"adjacentPairs": 449, "blockedGrids": 176, "fieldCircuits": 947, "fieldViews": 2, "fullReports": 205, "rationalCircuits": 2698, "rejected": ["wrong_score", "missing_pair", "wrong_best", "wrong_current"], "seed": 240193, "smallFields": 21}

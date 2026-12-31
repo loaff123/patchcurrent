@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patchcurrent · Landscape connectivity</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header>
+  <div class="wrap row">
+    <svg width="39" height="39" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="#def195" stroke-width="2.8" stroke-linecap="round">
+      <path d="M5 14c1-7 8-11 14-9 6 2 5 8 14 7M5 21c1-7 7-12 13-9 6 3 6 8 16 7M5 28c5-12 10-12 15-7s9 6 14 5M8 34c6-10 9-7 15-2 4 3 9 2 11 1"/>
+    </svg>
+    <h1>Patchcurrent</h1>
+    <span class="tag" data-zh="景观连通性">Landscape connectivity</span>
+    <button id="method" data-zh="模型说明">Model guide</button>
+    <button id="lang" lang="zh-CN">简中</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <h2 data-zh="选出最能降低阻力的两块地">Which two patches reduce resistance most?</h2>
+    <p data-zh="将两块候选地的阻力值降至 1，比较 A 与 B 之间所有路径的综合传导效果。">Set two candidate cells to cost 1 and compare the combined effect of all paths between A and B.</p>
+  </div>
+  <div class="toolbar row">
+    <label for="example" data-zh="研究区域">Landscape</label>
+    <select id="example">
+      <option value="demo" data-zh="双地块实验 · 构造">Two-patch study · synthetic</option>
+      <option value="fieldCase" data-zh="墨尔本 · 地表覆盖数据">Melbourne · land cover</option>
+      <option value="bottleneck" data-zh="瓶颈 · 构造">Bottleneck · synthetic</option>
+      <option value="sparse" data-zh="稀疏候选 · 构造">Sparse · synthetic</option>
+      <option value="custom" disabled data-zh="自定义">Custom</option>
+    </select>
+    <button id="edit" data-zh="编辑 JSON">Edit JSON</button>
+    <button id="load" data-zh="导入文件">Load file</button>
+    <input id="import" type="file" hidden accept=".json,application/json">
+  </div>
+  <p id="notice" role="status"></p>
+  <p id="origin"></p>
+  <section id="uncertainty" class="panel" hidden>
+    <div class="row heading">
+      <h3 data-zh="改变阻力假设">Vary the costs</h3>
+      <div class="row switches">
+        <label><span data-zh="草地">Grass</span> <select id="grass"></select></label>
+        <label><span data-zh="建成区">Built</span> <select id="built"></select></label>
+      </div>
+    </div>
+    <p data-zh="调整成本会选中当前情景的最优地块。下方比较同一对地块在 16 种成本组合中，相比各自最优降幅最多损失多少个百分点。">Changing a cost selects the best pair for that setting. Compare how many percentage points of reduction a fixed pair can lose against the best pair in each of 16 settings.</p>
+    <div class="row heading">
+      <b id="regret" role="status"></b>
+      <button id="robust"></button>
+      <button id="studyFile" data-zh="下载 16 种情景 ↓">16 settings ↓</button>
+    </div>
+  </section>
+  <div class="desk">
+    <section class="panel landscape">
+      <div class="row heading">
+        <h3 data-zh="地块图">Patch map</h3>
+        <select id="layer" aria-label="Map layer">
+          <option value="cost" data-zh="原始阻力值">Original cost</option>
+          <option value="before" data-zh="初始电流">Current before</option>
+          <option value="after" data-zh="选择后电流">Current after</option>
+          <option value="gain" data-zh="单块收益">Single gain</option>
+        </select>
+      </div>
+      <div class="row key">
+        <span id="min"></span><i id="scale"></i><span id="max"></span>
+        <span class="icon option" data-zh="候选">Candidate</span>
+        <span class="icon chosen" data-zh="所选">Selected</span>
+        <span class="icon wall" data-zh="阻隔">Blocked</span>
+      </div>
+      <div class="viewport">
+        <div id="map" role="group" aria-label="Patch map"></div>
+      </div>
+      <div class="inspect row" id="inspect" aria-live="polite"></div>
+      <p id="instructions" data-zh="可左右滑动查看完整地图。点击有圆点的地块选择或取消。选第三块时替换最早的选择。键盘用方向键移动，空格选择。">Scroll sideways for the full map. Pick or remove a dotted cell. A third pick replaces the oldest. Use arrow keys to move and Space to select.</p>
+    </section>
+    <div class="sidebar">
+      <section class="panel score">
+        <div class="row heading"><h3 data-zh="所选地块">Your patches</h3><button id="clear" data-zh="清空">Clear</button></div>
+        <div class="row picked"><span data-zh="地块编号">Cell IDs</span><b id="picked"></b></div>
+        <div class="numbers" role="status">
+          <div><span data-zh="初始阻力">Initial R</span><strong id="base"></strong></div>
+          <div><span data-zh="选择后阻力">New R</span><strong id="result"></strong></div>
+          <div><span data-zh="降幅">Reduction</span><strong id="saving"></strong></div>
+        </div>
+        <p id="interaction"></p>
+        <button id="partner" hidden></button>
+      </section>
+      <section class="panel comparison">
+        <div class="row heading"><h3 data-zh="比较方案">Compare plans</h3><span id="pairCount"></span></div>
+        <p id="comparisonHint" data-zh="点击方案查看地块。条形按最大降幅缩放。">Select a plan to see its cells. Bars scale to the largest reduction.</p>
+        <div id="plans">
+          <button id="best"></button>
+          <button id="greedy"></button>
+          <button id="standalone"></button>
+        </div>
+        <p id="difference"></p>
+      </section>
+    </div>
+  </div>
+  <div class="row exports"><div><h3 data-zh="全部计算结果">Full results</h3>
+    <p data-zh="在浏览器内计算。下载所有候选方案，包含未选中的组合。">Calculated in your browser. Downloads include all alternatives.</p></div>
+    <button id="json">↓ JSON</button><button id="csv">↓ CSV</button>
+  </div>
+</main>
+<footer class="wrap">
+  <p data-zh="本工具演示电阻网络。假设成本和改造情景无法预测物种的实际移动。">This is a circuit model. Hypothetical costs and interventions cannot predict actual wildlife movements.</p>
+  <p><a href="https://doi.org/10.5281/zenodo.7254221" data-zh="墨尔本数据来源">Melbourne source</a> · © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+  <p><span data-zh="地表类别经聚合并转换为示例阻力值。代码使用">Classes aggregated and mapped to illustrative resistance. Code under the</span> <a href="./LICENSE" download="LICENSE.txt" data-zh="MIT 许可证">MIT licence</a></p>
+</footer>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <form method="dialog"><button data-zh="关闭">Close</button></form>
+  <h2 id="guideTitle" data-zh="模型说明">Model guide</h2>
+  <div id="help"></div>
+</dialog>
+<dialog id="editor" aria-labelledby="editTitle">
+  <form method="dialog"><button data-zh="取消">Cancel</button></form>
+  <h2 id="editTitle" data-zh="编辑地块">Edit landscape</h2>
+  <label for="source" data-zh="输入 JSON · 地块编号从 0 开始，逐行排列。">JSON input · cell IDs start at 0 and run across each row.</label>
+  <textarea id="source" spellcheck="false" rows="14"></textarea>
+  <p id="invalid" role="alert"></p>
+  <button id="apply" data-zh="应用并计算">Apply and solve</button>
+</dialog>
+</body>
+</html>
