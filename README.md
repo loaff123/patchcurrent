@@ -1,5 +1,7 @@
 # Patchcurrent
 
+[Open Patchcurrent · 在线实验台](https://loaff123.github.io/patchcurrent/)
+
 Choosing the two strongest individual patches reduces modelled resistance by 14.59% in the opening example. Picking the best cell and then its best partner gets 19.03%. Evaluating the pair together finds a crossing worth **30.76%**.
 
 Patchcurrent is a small landscape connectivity workbench for field teams, classrooms and community mapping workshops. Compare every eligible pair on a resistance grid, inspect how current shifts, and see how the ranking changes when land-cover costs are uncertain. Calculations run locally. [简体中文](#景观连通性实验台)
